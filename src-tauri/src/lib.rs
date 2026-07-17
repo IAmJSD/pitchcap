@@ -317,14 +317,43 @@ fn get_project(state: State<'_, AppState>) -> Result<Option<ProjectData>, String
     Ok(Some(ProjectData { dir: dir.to_string_lossy().to_string(), meta, paths }))
 }
 
+/// Dump the bundled whisper model to ~/.pitchcap/models on first use so the
+/// external whisper-cli (and dev builds) can read it from a stable path.
+fn ensure_model(app: &AppHandle) {
+    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else { return };
+    let dest = home.join(".pitchcap/models/ggml-base.en.bin");
+    if dest.exists() {
+        return;
+    }
+    let Ok(res) = app
+        .path()
+        .resolve("models/ggml-base.en.bin", tauri::path::BaseDirectory::Resource)
+    else {
+        return;
+    };
+    if res.exists() {
+        if let Some(parent) = dest.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        // copy via a temp name so a crash mid-copy never leaves a truncated model
+        let tmp = dest.with_extension("bin.partial");
+        if std::fs::copy(&res, &tmp).is_ok() {
+            let _ = std::fs::rename(&tmp, &dest);
+        } else {
+            let _ = std::fs::remove_file(&tmp);
+        }
+    }
+}
+
 #[tauri::command]
-fn transcribe_project(state: State<'_, AppState>) -> Result<Vec<transcribe::Word>, String> {
+fn transcribe_project(app: AppHandle, state: State<'_, AppState>) -> Result<Vec<transcribe::Word>, String> {
     let dir = state
         .last_dir
         .lock()
         .unwrap()
         .clone()
         .ok_or("no active project")?;
+    ensure_model(&app);
     transcribe::transcribe(&dir)
 }
 

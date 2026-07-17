@@ -32,8 +32,16 @@ npm install
 npm run tauri dev   # dev server runs on port 5183
 ```
 
-Requirements: `ffmpeg` and `whisper-cpp` (`brew install ffmpeg whisper-cpp`), plus the model at
-`~/.pitchcap/models/ggml-base.en.bin` (or `models/ggml-base.en.bin` in the repo, or `$PITCHCAP_MODEL`).
+Requirements: `ffmpeg` and `whisper-cpp` (`brew install ffmpeg whisper-cpp`). The whisper model
+(`ggml-base.en.bin`, ~148 MB) is bundled into built apps as a resource and dumped to
+`~/.pitchcap/models/` on first transcription. For dev checkouts, download it once into `models/`:
+
+```sh
+mkdir -p models && curl -fL -o models/ggml-base.en.bin \
+  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin
+```
+
+(`$PITCHCAP_MODEL` overrides the model path.)
 
 First recording will trigger macOS permission prompts (Screen Recording, Microphone, Camera)
 for the process that launched the app — in dev, that's your terminal.

@@ -39,6 +39,21 @@ jobs:
 
       - run: npm ci
 
+      - name: Cache whisper model
+        id: model-cache
+        uses: actions/cache@v4
+        with:
+          key: whisper-ggml-base-en-v1
+          path: models/ggml-base.en.bin
+
+      - name: Fetch whisper model (bundled into the app)
+        if: steps.model-cache.outputs.cache-hit != 'true'
+        run: |
+          set -eo pipefail
+          mkdir -p models
+          curl -fL --retry 3 -o models/ggml-base.en.bin \
+            https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin
+
       - name: Build
         run: npm run tauri build
 
