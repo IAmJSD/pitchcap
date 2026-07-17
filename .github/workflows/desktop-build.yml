@@ -1,0 +1,62 @@
+name: Build Desktop App
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos-arm64-build:
+    runs-on: macos-15
+    name: Build on macOS (arm64)
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup cargo cache
+        uses: actions/cache@v4
+        with:
+          key: pitchcap-cargo-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: |
+            pitchcap-cargo-${{ runner.os }}-
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run tauri build
+
+      - name: Package .app bundle
+        run: |
+          set -eo pipefail
+          ditto -c -k --keepParent \
+            src-tauri/target/release/bundle/macos/PitchCap.app \
+            "${RUNNER_TEMP}/PitchCap-macos-arm64.zip"
+
+      - name: Upload .app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PitchCap-macos-arm64-app
+          path: ${{ runner.temp }}/PitchCap-macos-arm64.zip
+
+      - name: Upload dmg artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PitchCap-macos-arm64-dmg
+          path: src-tauri/target/release/bundle/dmg/*.dmg

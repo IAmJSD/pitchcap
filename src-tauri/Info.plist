@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSCameraUsageDescription</key>
+  <string>PitchCap records your camera as an overlay layer in recordings.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>PitchCap records your microphone and transcribes it for the editor timeline.</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>PitchCap transcribes your voice to let you edit video by text.</string>
+</dict>
+</plist>
